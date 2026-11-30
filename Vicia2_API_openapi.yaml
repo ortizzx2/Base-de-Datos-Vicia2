@@ -1,0 +1,674 @@
+openapi: 3.0.3
+info:
+  title: Vicia2 API
+  version: 1.0.0
+  description: >
+    API REST de Vicia2 (salon gaming). La consumen la app movil Android (clientes)
+    y la app de escritorio (recepcion). Ambas usan la misma agenda: una reserva
+    hecha desde recepcion bloquea la franja en el movil. JSON en peticion y respuesta,
+    fechas en ISO 8601 con zona horaria (zona horaria de negocio: Europe/Madrid).
+    Autenticacion con JWT (Bearer) mediante email y contrasena.
+servers:
+  - url: http://localhost:3000/api/v1
+tags:
+  - name: Auth
+  - name: Usuarios
+  - name: Catalogo
+  - name: Reservas
+
+paths:
+  /auth/registro:
+    post:
+      tags: [Auth]
+      summary: Alta de cliente (movil)
+      description: >
+        Crea un usuario con rol CLIENTE. El telefono (formato E.164), el email (obligatorio
+        para poder iniciar sesion en /auth/login) y la contrasena son requeridos.
+        Si recepcion ya dio de alta un unico cliente pendiente de registro (rol CLIENTE y
+        password_hash NULL) con ese mismo telefono, se completa esa cuenta con el email
+        (comprobando que no pertenezca a otro usuario distinto) y la contrasena, y conserva
+        sus reservas; si existen 0 o mas de 1 coincidencias pendientes (por ejemplo, si el
+        telefono ya pertenece a otro usuario registrado compartido), se crea una cuenta nueva.
+        Limitacion: el telefono no se verifica (sin SMS); sin verificacion, cualquiera que
+        conozca el telefono de una cuenta pendiente podria reclamarla.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroRequest' }
+            example: { nombre: Alicia Demo, telefono: '+34600123456', email: alicia@example.com, password: 'Clave1234' }
+      responses:
+        '201':
+          description: Cliente creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '409':
+          description: El email ya esta registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Inicio de sesion (movil y escritorio)
+      description: >
+        Autenticacion por email y contrasena. Un cliente pendiente de registro todavia no
+        tiene contrasena ni acceso al sistema y recibe 401 hasta que complete su alta en /auth/registro.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { email: alicia@example.com, password: 'Clave1234' }
+      responses:
+        '200':
+          description: Credenciales validas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+
+  /usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Buscar clientes (recepcion/admin)
+      description: Para elegir un cliente al registrar una reserva por telefono o presencial. Busca en nombre, telefono y email.
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: 'Texto a buscar en nombre, telefono o email' }
+        - { name: pendiente_registro, in: query, schema: { type: boolean }, description: 'Filtra solo los clientes pendientes de registro (true) o solo los registrados (false)' }
+      responses:
+        '200':
+          description: Clientes encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+    post:
+      tags: [Usuarios]
+      summary: Dar de alta un cliente sin cuenta (recepcion/admin)
+      description: >
+        Crea un cliente solo con nombre y telefono (email opcional), sin contrasena. Queda con
+        pendiente_registro = true: puede tener reservas, pero no puede iniciar sesion hasta que
+        se registre en la app movil con ese telefono (ver /auth/registro).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClienteAltaRequest' }
+            example: { nombre: Joan Vila, telefono: '+34611223344' }
+      responses:
+        '201':
+          description: Cliente creado, pendiente de registro
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409':
+          description: Ya existe un cliente pendiente con ese telefono, o el email ya esta en uso
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { codigo: CLIENTE_DUPLICADO, mensaje: Ya existe un cliente pendiente de registro con ese telefono }
+
+  /usuarios/me:
+    get:
+      tags: [Usuarios]
+      summary: Consultar mi perfil
+      responses:
+        '200':
+          description: Perfil del usuario autenticado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+    put:
+      tags: [Usuarios]
+      summary: Editar mi perfil (nombre, telefono, email, avatar)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PerfilRequest' }
+            example: { nombre: Alicia Demo, telefono: '+34600123456', email: alicia@example.com, avatar_url: 'https://vicia2.example/avatars/1.png' }
+      responses:
+        '200':
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '409':
+          description: El email ya lo usa otro usuario
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /usuarios/me/password:
+    put:
+      tags: [Usuarios]
+      summary: Cambiar mi contrasena
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password_actual, password_nueva]
+              properties:
+                password_actual: { type: string }
+                password_nueva: { type: string, minLength: 8 }
+            example: { password_actual: 'Clave1234', password_nueva: 'OtraClave5678' }
+      responses:
+        '204': { description: Contrasena cambiada }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+
+  /zonas:
+    get:
+      tags: [Catalogo]
+      summary: Listar zonas (para el formulario de servicios)
+      responses:
+        '200':
+          description: Lista de zonas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Zona' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+
+  /servicios:
+    get:
+      tags: [Catalogo]
+      summary: Listar catalogo de servicios
+      description: Un CLIENTE solo recibe los servicios activos. RECEPCION y ADMIN pueden pedir tambien los inactivos.
+      parameters:
+        - { name: zona, in: query, schema: { type: integer }, description: Filtra por id_zona }
+        - { name: activo, in: query, schema: { type: boolean }, description: Solo recepcion/admin; por defecto true }
+      responses:
+        '200':
+          description: Lista de servicios
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Servicio' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+    post:
+      tags: [Catalogo]
+      summary: Crear servicio (recepcion/admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServicioRequest' }
+            example: { id_zona: 1, nombre: 'Bootcamp LAN 5v5', descripcion: '10 PCs RTX + perifericos', duracion_min: 120, precio_orientativo: 65.00, salas: [1] }
+      responses:
+        '201':
+          description: Servicio creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Servicio' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409':
+          description: Ya existe un servicio con ese nombre en la zona
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /servicios/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Catalogo]
+      summary: Detalle de un servicio
+      responses:
+        '200':
+          description: Servicio con las salas donde se ofrece
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Servicio' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Catalogo]
+      summary: Modificar servicio (recepcion/admin)
+      description: Cambiar duracion o precio no afecta a reservas existentes, que guardan su propia copia.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServicioRequest' }
+      responses:
+        '200':
+          description: Servicio actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Servicio' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: Ya existe un servicio con ese nombre en la zona
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /servicios/{id}/activo:
+    patch:
+      tags: [Catalogo]
+      summary: Activar o desactivar servicio (recepcion/admin)
+      description: No borra nada. Un servicio inactivo desaparece del catalogo movil pero conserva su historial.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activo]
+              properties:
+                activo: { type: boolean }
+            example: { activo: false }
+      responses:
+        '200':
+          description: Servicio actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Servicio' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /servicios/{id}/disponibilidad:
+    get:
+      tags: [Catalogo]
+      summary: Franjas libres de un servicio en un dia
+      description: >
+        Paso 2 del flujo movil. Devuelve, por cada sala donde se ofrece el servicio,
+        las horas de inicio posibles (cada 30 min en hora local Europe/Madrid dentro de la
+        jornada operativa de la sala, incluyendo tramos de madrugada cuando hora_cierre < hora_apertura,
+        siempre que inicio + duracion_min <= cierre) y si estan libres. Una franja esta ocupada
+        unicamente si solapa con una reserva con cancelada_en IS NULL (de movil, recepcion o telefono).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: fecha, in: query, required: true, schema: { type: string, format: date }, example: '2026-11-27' }
+        - { name: id_sala, in: query, schema: { type: integer }, description: Limita a una sala }
+      responses:
+        '200':
+          description: Franjas por sala
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DisponibilidadSala' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /reservas:
+    post:
+      tags: [Reservas]
+      summary: Crear reserva
+      description: >
+        Movil: el cliente reserva para si mismo (origen APP_MOVIL, estado PENDIENTE).
+        Recepcion: puede indicar id_usuario del cliente y el origen (RECEPCION o TELEFONO);
+        la reserva nace CONFIRMADA. El servidor calcula fin = inicio + duracion del servicio
+        y guarda duracion y precio aplicados. Si la franja ya esta ocupada responde 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservaRequest' }
+            example: { id_servicio: 1, id_sala: 1, inicio: '2026-11-27T18:00:00+01:00' }
+      responses:
+        '201':
+          description: Reserva creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reserva' }
+        '400':
+          description: >
+            Datos invalidos: servicio inactivo, sala que no ofrece el servicio,
+            inicio fuera del horario de la sala o en el pasado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: La franja se solapa con otra reserva no cancelada de esa sala
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { codigo: FRANJA_OCUPADA, mensaje: La franja ya esta ocupada en esa sala }
+    get:
+      tags: [Reservas]
+      summary: Agenda diaria y busqueda (recepcion/admin)
+      description: >
+        Devuelve las reservas de la jornada operativa correspondiente a fecha (Europe/Madrid,
+        incluyendo madrugada cuando la sala cierra pasada la medianoche) ordenadas por hora,
+        con el cliente y el origen. Con q busca por nombre, telefono o codigo.
+      parameters:
+        - { name: fecha, in: query, schema: { type: string, format: date }, example: '2026-11-27' }
+        - { name: q, in: query, schema: { type: string }, description: 'Texto en nombre o telefono del cliente, o codigo_ref de la reserva' }
+        - { name: id_sala, in: query, schema: { type: integer } }
+        - { name: incluir_canceladas, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Reservas encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reserva' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+  /reservas/mias:
+    get:
+      tags: [Reservas]
+      summary: Mis reservas e historial (movil)
+      parameters:
+        - name: periodo
+          in: query
+          schema: { type: string, enum: [futuras, pasadas, todas], default: todas }
+      responses:
+        '200':
+          description: Reservas del cliente, mas recientes primero
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Reserva' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+
+  /reservas/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Reservas]
+      summary: Detalle de una reserva
+      description: Un cliente solo puede ver las suyas; recepcion y admin ven cualquiera.
+      responses:
+        '200':
+          description: Reserva
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reserva' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /reservas/{id}/cancelar:
+    patch:
+      tags: [Reservas]
+      summary: Cancelar reserva
+      description: >
+        No borra la fila: pasa a CANCELADA y guarda cancelada_en, cancelada_por y motivo.
+        La franja queda libre al instante. Un cliente solo cancela las suyas.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo: { type: string, maxLength: 255 }
+            example: { motivo: Cambio de planes }
+      responses:
+        '200':
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reserva' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: La reserva ya estaba cancelada o completada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /reservas/{id}/estado:
+    patch:
+      tags: [Reservas]
+      summary: Cambiar estado (recepcion/admin)
+      description: Confirmar una reserva pendiente o marcarla COMPLETADA (Realizada) tras la sesion. Para cancelar se usa /cancelar.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { type: string, enum: [CONFIRMADA, COMPLETADA] }
+            example: { estado: COMPLETADA }
+      responses:
+        '200':
+          description: Reserva actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reserva' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: Transicion no permitida (por ejemplo desde CANCELADA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Invalido:
+      description: Peticion mal formada o con datos no validos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: DATOS_INVALIDOS, mensaje: El telefono debe estar en formato E.164 }
+    NoAutorizado:
+      description: Falta el token, es invalido o ha caducado (o credenciales incorrectas en login)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: NO_AUTORIZADO, mensaje: Token ausente o invalido }
+    Prohibido:
+      description: El rol del usuario no permite esta operacion
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: PROHIBIDO, mensaje: Solo personal de recepcion }
+    NoEncontrado:
+      description: El recurso no existe (o no pertenece al cliente)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: NO_ENCONTRADO, mensaje: Recurso no encontrado }
+
+  schemas:
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo: { type: string }
+        mensaje: { type: string }
+
+    RegistroRequest:
+      type: object
+      required: [nombre, telefono, email, password]
+      properties:
+        nombre: { type: string, maxLength: 80 }
+        telefono: { type: string, pattern: '^[+][1-9][0-9]{7,14}$', description: Formato E.164 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8 }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    LoginResponse:
+      type: object
+      properties:
+        token: { type: string }
+        usuario: { $ref: '#/components/schemas/Usuario' }
+
+    PerfilRequest:
+      type: object
+      properties:
+        nombre: { type: string, maxLength: 80 }
+        telefono: { type: string, pattern: '^[+][1-9][0-9]{7,14}$' }
+        email: { type: string, format: email, maxLength: 254 }
+        avatar_url: { type: string, maxLength: 255 }
+
+    ClienteAltaRequest:
+      type: object
+      required: [nombre, telefono]
+      properties:
+        nombre: { type: string, maxLength: 80 }
+        telefono: { type: string, pattern: '^[+][1-9][0-9]{7,14}$', description: Formato E.164 }
+        email: { type: string, format: email, maxLength: 254 }
+
+    Usuario:
+      type: object
+      properties:
+        id_usuario: { type: integer }
+        rol: { type: string, enum: [CLIENTE, RECEPCION, ADMIN] }
+        nombre: { type: string }
+        email: { type: string, nullable: true }
+        telefono: { type: string }
+        avatar_url: { type: string, nullable: true }
+        activo: { type: boolean }
+        fecha_alta: { type: string, format: date-time }
+        pendiente_registro:
+          type: boolean
+          description: >
+            true si es un cliente sin contrasena (alta hecha por recepcion). No es una columna:
+            la API lo calcula como rol CLIENTE y password_hash NULL.
+
+    Zona:
+      type: object
+      properties:
+        id_zona: { type: integer }
+        nombre: { type: string }
+
+    ServicioRequest:
+      type: object
+      required: [id_zona, nombre, duracion_min, precio_orientativo, salas]
+      properties:
+        id_zona: { type: integer }
+        nombre: { type: string, maxLength: 80 }
+        descripcion: { type: string, maxLength: 255 }
+        duracion_min: { type: integer, minimum: 1 }
+        precio_orientativo: { type: number, minimum: 0 }
+        salas:
+          type: array
+          description: ids de las salas donde se ofrece (tabla servicio_sala)
+          minItems: 1
+          items: { type: integer }
+
+    Servicio:
+      type: object
+      properties:
+        id_servicio: { type: integer }
+        id_zona: { type: integer }
+        zona: { type: string }
+        nombre: { type: string }
+        descripcion: { type: string, nullable: true }
+        duracion_min: { type: integer }
+        precio_orientativo: { type: number }
+        activo: { type: boolean }
+        salas:
+          type: array
+          items:
+            type: object
+            properties:
+              id_sala: { type: integer }
+              nombre: { type: string }
+
+    DisponibilidadSala:
+      type: object
+      properties:
+        id_sala: { type: integer }
+        sala: { type: string }
+        franjas:
+          type: array
+          items:
+            type: object
+            properties:
+              inicio: { type: string, format: date-time }
+              fin: { type: string, format: date-time }
+              libre: { type: boolean }
+              ocupada_por:
+                type: string
+                nullable: true
+                enum: [APP_MOVIL, RECEPCION, TELEFONO]
+                description: Origen de la reserva que la ocupa (null si esta libre)
+
+    ReservaRequest:
+      type: object
+      required: [id_servicio, id_sala, inicio]
+      properties:
+        id_servicio: { type: integer }
+        id_sala: { type: integer }
+        inicio: { type: string, format: date-time }
+        id_usuario:
+          type: integer
+          description: 'Solo recepcion/admin. Cliente para el que se reserva (buscarlo con GET /usuarios o crearlo con POST /usuarios).'
+        origen:
+          type: string
+          enum: [RECEPCION, TELEFONO]
+          description: Solo recepcion/admin. Un cliente siempre genera APP_MOVIL.
+
+    Reserva:
+      type: object
+      properties:
+        id_reserva: { type: integer }
+        codigo_ref: { type: string, example: VC2A001 }
+        cliente: { type: object, properties: { id_usuario: { type: integer }, nombre: { type: string }, telefono: { type: string }, pendiente_registro: { type: boolean } } }
+        sala: { type: object, properties: { id_sala: { type: integer }, nombre: { type: string } } }
+        servicio: { type: object, properties: { id_servicio: { type: integer }, nombre: { type: string } } }
+        estado: { type: string, enum: [PENDIENTE, CONFIRMADA, CANCELADA, COMPLETADA] }
+        origen: { type: string, enum: [APP_MOVIL, RECEPCION, TELEFONO] }
+        inicio: { type: string, format: date-time }
+        fin: { type: string, format: date-time }
+        duracion_aplicada_min: { type: integer }
+        precio_aplicado: { type: number }
+        fecha_creacion: { type: string, format: date-time }
+        cancelada_en: { type: string, format: date-time, nullable: true }
+        cancelada_por: { type: integer, nullable: true }
+        motivo_cancelacion: { type: string, nullable: true }

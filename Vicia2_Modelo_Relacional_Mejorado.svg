@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1700" viewBox="0 0 2400 1700">
+<defs>
+  <linearGradient id="head" x2="1" y2="1"><stop stop-color="#130b0b"/><stop offset="1" stop-color="#6f1019"/></linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".34"/></filter>
+  <style>
+    .title{font:700 48px 'Segoe UI',Arial,sans-serif;fill:#f6e7a6;letter-spacing:1px}
+    .sub{font:400 22px 'Segoe UI',Arial,sans-serif;fill:#b8a980}
+    .card{fill:#1c1717;stroke:#d8a916;stroke-width:2.5;filter:url(#shadow)}
+    .bar{fill:url(#head);stroke:#d8a916;stroke-width:2.5}
+    .table{font:700 24px 'Segoe UI',Arial,sans-serif;fill:#f6e7a6;letter-spacing:1.5px}
+    .field{font:600 18px 'Segoe UI',Arial,sans-serif;fill:#f4ece0}
+    .type{font:400 15px Consolas,monospace;fill:#b7a987}
+    .rule{font:400 18px 'Segoe UI',Arial,sans-serif;fill:#f2e9dc}
+    .small{font:400 15px 'Segoe UI',Arial,sans-serif;fill:#c5b89e}
+    .key{font:700 13px 'Segoe UI',Arial,sans-serif;fill:#160e0b}
+    .keyfk{fill:#ed3440}.keypk{fill:#dfae27}.keyuq{fill:#17100b;stroke:#dfae27;stroke-width:2}
+    .line{stroke:#d8a916;stroke-width:3;fill:none}.dash{stroke-dasharray:9 8}
+    .rel{font:600 italic 15px 'Segoe UI',Arial,sans-serif;fill:#f3dc82;paint-order:stroke;stroke:#120e0d;stroke-width:5px;stroke-linejoin:round}
+    .badge{fill:#d8a916}.badgeText{font:700 16px 'Segoe UI',Arial,sans-serif;fill:#17100a}
+  </style>
+</defs>
+<rect width="2400" height="1700" fill="#100c0d"/>
+<rect x="20" y="20" width="2360" height="1660" rx="28" fill="none" stroke="#806512" stroke-width="2"/>
+<text x="80" y="92" class="title">VICIA2 · MODELO RELACIONAL MEJORADO</text>
+<text x="82" y="132" class="sub">Agenda compartida · reservas con intervalo, snapshots históricos y compatibilidad sala–servicio</text>
+<rect x="82" y="154" width="245" height="6" rx="3" fill="#e52b3b"/>
+
+<!-- Relation connectors behind cards -->
+<path class="line" d="M310 365 V420"/><text x="326" y="402" class="rel">asigna rol</text>
+<path class="line" d="M770 700 H850 V610 H925"/><text x="784" y="680" class="rel">creada por</text>
+<path class="line" d="M1515 615 H1660"/><text x="1528" y="593" class="rel">par sala + servicio</text>
+<path class="line" d="M1900 500 V555"/><text x="1918" y="538" class="rel">incluye sala</text>
+<path class="line" d="M1900 785 V850"/><text x="1918" y="830" class="rel">incluye servicio</text>
+<path class="line" d="M1900 1180 V1230"/><text x="1918" y="1215" class="rel">se ofrece en</text>
+<path class="line" d="M1165 1145 V1260 H1110"/><text x="1177" y="1215" class="rel">tiene estado</text>
+<path class="line" d="M1320 1145 V1260 H1450"/><text x="1332" y="1215" class="rel">se registra por</text>
+<path class="line dash" d="M990 710 H820 V1080 H750"/><text x="817" y="1058" class="rel">cancelada_por (opcional)</text>
+
+<!-- ROLE -->
+<g>
+ <rect class="card" x="90" y="220" width="440" height="145" rx="18"/>
+ <path class="bar" d="M108 220 H512 Q530 220 530 238 V270 H90 V238 Q90 220 108 220Z"/>
+ <text x="116" y="254" class="table">ROL</text>
+ <text x="120" y="307" class="field">id_rol</text><text x="470" y="307" class="type">INT PK</text><line x1="110" y1="324" x2="510" y2="324" stroke="#44351c"/>
+ <text x="120" y="350" class="field">nombre</text><text x="405" y="350" class="type">VARCHAR(20) UQ</text>
+</g>
+<!-- USER -->
+<g>
+ <rect class="card" x="90" y="420" width="680" height="650" rx="18"/>
+ <path class="bar" d="M108 420 H752 Q770 420 770 438 V472 H90 V438 Q90 420 108 420Z"/>
+ <text x="116" y="455" class="table">USUARIO</text>
+ <g class="field">
+  <text x="120" y="510">id_usuario · PK</text><text x="120" y="555">id_rol · FK</text><text x="120" y="600">nombre</text><text x="120" y="645">email · UQ NULL</text><text x="120" y="690">telefono_e164</text><text x="120" y="735">password_hash · NULL</text><text x="120" y="780">avatar_url · NULL</text><text x="120" y="825">activo · DEFAULT true</text><text x="120" y="870">fecha_alta</text>
+ </g>
+ <g class="type" text-anchor="end"><text x="738" y="510">INT</text><text x="738" y="555">INT</text><text x="738" y="600">VARCHAR(80)</text><text x="738" y="645">VARCHAR(254)</text><text x="738" y="690">VARCHAR(20)</text><text x="738" y="735">VARCHAR(255)</text><text x="738" y="780">VARCHAR(255)</text><text x="738" y="825">BOOLEAN</text><text x="738" y="870">TIMESTAMP</text></g>
+ <rect x="115" y="905" width="630" height="132" rx="12" fill="#27201b" stroke="#584316"/>
+ <text x="135" y="938" class="small">Contacto normalizado. No fuerces teléfono único si puede</text><text x="135" y="964" class="small">compartirse; separa credenciales si el alta es opcional.</text>
+ <text x="135" y="1008" class="small">Email y contraseña pueden ser NULL para alta en recepción.</text>
+</g>
+
+<!-- RESERVATION -->
+<g>
+ <rect class="card" x="925" y="300" width="590" height="845" rx="18"/>
+ <path class="bar" d="M943 300 H1497 Q1515 300 1515 318 V352 H925 V318 Q925 300 943 300Z"/>
+ <text x="951" y="335" class="table">RESERVA</text>
+ <g class="field">
+  <text x="955" y="390">id_reserva · PK</text><text x="955" y="435">codigo_ref · UQ</text><text x="955" y="480">id_usuario · FK</text><text x="955" y="525">id_sala · FK</text><text x="955" y="570">id_servicio · FK</text><text x="955" y="615">id_estado · FK</text><text x="955" y="660">id_origen · FK</text><text x="955" y="705">inicio</text><text x="955" y="750">fin</text><text x="955" y="795">duracion_aplicada_min</text><text x="955" y="840">precio_aplicado</text><text x="955" y="885">fecha_creacion</text><text x="955" y="930">cancelada_en · NULL</text><text x="955" y="975">cancelada_por · FK NULL</text><text x="955" y="1020">motivo_cancelacion · NULL</text>
+ </g>
+ <g class="type" text-anchor="end"><text x="1483" y="390">INT</text><text x="1483" y="435">VARCHAR(12)</text><text x="1483" y="480">INT</text><text x="1483" y="525">INT</text><text x="1483" y="570">INT</text><text x="1483" y="615">INT</text><text x="1483" y="660">INT</text><text x="1483" y="705">TIMESTAMP</text><text x="1483" y="750">TIMESTAMP</text><text x="1483" y="795">SMALLINT</text><text x="1483" y="840">DECIMAL(8,2)</text><text x="1483" y="885">TIMESTAMP</text><text x="1483" y="930">TIMESTAMP</text><text x="1483" y="975">INT</text><text x="1483" y="1020">VARCHAR(255)</text></g>
+ <rect x="950" y="1050" width="540" height="72" rx="10" fill="#332219" stroke="#9e6121"/>
+ <text x="970" y="1079" class="small">FK compuesta (id_sala, id_servicio) → SERVICIO_SALA</text><text x="970" y="1105" class="small">Conserva duración y precio vigentes al reservar.</text>
+</g>
+
+<!-- ROOM -->
+<g>
+ <rect class="card" x="1660" y="220" width="600" height="280" rx="18"/>
+ <path class="bar" d="M1678 220 H2242 Q2260 220 2260 238 V272 H1660 V238 Q1660 220 1678 220Z"/>
+ <text x="1686" y="255" class="table">SALA</text>
+ <text x="1690" y="320" class="field">id_sala · PK</text><text x="2228" y="320" class="type" text-anchor="end">INT</text>
+ <text x="1690" y="365" class="field">nombre</text><text x="2228" y="365" class="type" text-anchor="end">VARCHAR(60)</text>
+ <text x="1690" y="410" class="field">hora_apertura</text><text x="2228" y="410" class="type" text-anchor="end">TIME</text>
+ <text x="1690" y="455" class="field">hora_cierre</text><text x="2228" y="455" class="type" text-anchor="end">TIME</text>
+ <text x="1690" y="485" class="small">Añadir calendario de cierres/excepciones si aplica.</text>
+</g>
+<!-- SERVICE_ROOM junction -->
+<g>
+ <rect class="card" x="1660" y="555" width="600" height="230" rx="18"/>
+ <path class="bar" d="M1678 555 H2242 Q2260 555 2260 573 V607 H1660 V573 Q1660 555 1678 555Z"/>
+ <text x="1686" y="590" class="table">SERVICIO_SALA</text>
+ <text x="1690" y="655" class="field">id_sala · PK, FK</text><text x="2228" y="655" class="type" text-anchor="end">INT</text>
+ <text x="1690" y="700" class="field">id_servicio · PK, FK</text><text x="2228" y="700" class="type" text-anchor="end">INT</text>
+ <text x="1690" y="755" class="small">Solo se reserva un servicio en una sala compatible.</text>
+</g>
+<!-- SERVICE -->
+<g>
+ <rect class="card" x="1660" y="850" width="600" height="330" rx="18"/>
+ <path class="bar" d="M1678 850 H2242 Q2260 850 2260 868 V902 H1660 V868 Q1660 850 1678 850Z"/>
+ <text x="1686" y="885" class="table">SERVICIO</text>
+ <text x="1690" y="950" class="field">id_servicio · PK</text><text x="2228" y="950" class="type" text-anchor="end">INT</text>
+ <text x="1690" y="995" class="field">id_zona · FK</text><text x="2228" y="995" class="type" text-anchor="end">INT</text>
+ <text x="1690" y="1040" class="field">nombre</text><text x="2228" y="1040" class="type" text-anchor="end">VARCHAR(80)</text>
+ <text x="1690" y="1085" class="field">descripcion · NULL</text><text x="2228" y="1085" class="type" text-anchor="end">VARCHAR(255)</text>
+ <text x="1690" y="1130" class="field">duracion_min · precio_orientativo · activo</text><text x="2228" y="1130" class="type" text-anchor="end">CHECK · DECIMAL · BOOL</text>
+</g>
+<!-- ZONE -->
+<g>
+ <rect class="card" x="1660" y="1230" width="600" height="140" rx="18"/>
+ <path class="bar" d="M1678 1230 H2242 Q2260 1230 2260 1248 V1282 H1660 V1248 Q1660 1230 1678 1230Z"/>
+ <text x="1686" y="1265" class="table">ZONA</text>
+ <text x="1690" y="1320" class="field">id_zona · PK</text><text x="2228" y="1320" class="type" text-anchor="end">INT</text>
+ <text x="1690" y="1355" class="field">nombre · UQ</text><text x="2228" y="1355" class="type" text-anchor="end">VARCHAR(40)</text>
+</g>
+
+<!-- LOOKUPS -->
+<g>
+ <rect class="card" x="970" y="1260" width="330" height="160" rx="18"/>
+ <path class="bar" d="M988 1260 H1282 Q1300 1260 1300 1278 V1312 H970 V1278 Q970 1260 988 1260Z"/>
+ <text x="994" y="1295" class="table" style="font-size:20px">ESTADO_RESERVA</text>
+ <text x="995" y="1360" class="field">id_estado · PK</text><text x="995" y="1395" class="field">nombre · UQ</text>
+</g>
+<g>
+ <rect class="card" x="1340" y="1260" width="330" height="160" rx="18"/>
+ <path class="bar" d="M1358 1260 H1652 Q1670 1260 1670 1278 V1312 H1340 V1278 Q1340 1260 1358 1260Z"/>
+ <text x="1364" y="1295" class="table" style="font-size:20px">ORIGEN_RESERVA</text>
+ <text x="1365" y="1360" class="field">id_origen · PK</text><text x="1365" y="1395" class="field">nombre · UQ</text>
+</g>
+
+<!-- Integrity panel -->
+<g>
+ <rect x="90" y="1160" width="800" height="450" rx="22" fill="#171212" stroke="#d8a916" stroke-width="2.5"/>
+ <rect x="90" y="1160" width="10" height="450" rx="5" fill="#e52b3b"/>
+ <text x="125" y="1210" class="table">REGLAS DE INTEGRIDAD</text>
+ <circle cx="145" cy="1260" r="17" class="badge"/><text x="145" y="1266" text-anchor="middle" class="badgeText">1</text>
+ <text x="180" y="1255" class="rule">Intervalo válido: inicio &lt; fin. Impide solapamientos por sala</text><text x="180" y="1282" class="rule">entre reservas no canceladas, con control transaccional.</text>
+ <circle cx="145" cy="1320" r="17" class="badge"/><text x="145" y="1326" text-anchor="middle" class="badgeText">2</text>
+ <text x="180" y="1315" class="rule">La FK compuesta garantiza que el servicio se ofrece en esa sala.</text>
+ <circle cx="145" cy="1370" r="17" class="badge"/><text x="145" y="1376" text-anchor="middle" class="badgeText">3</text>
+ <text x="180" y="1365" class="rule">Duración y precio aplicados quedan como snapshot histórico.</text>
+ <circle cx="145" cy="1420" r="17" class="badge"/><text x="145" y="1426" text-anchor="middle" class="badgeText">4</text>
+ <text x="180" y="1415" class="rule">CHECK: duración &gt; 0; precio ≥ 0; fin posterior a inicio.</text>
+ <circle cx="145" cy="1470" r="17" class="badge"/><text x="145" y="1476" text-anchor="middle" class="badgeText">5</text>
+ <text x="180" y="1465" class="rule">Cancelación conserva la fila y registra cuándo, quién y motivo.</text>
+ <circle cx="145" cy="1520" r="17" class="badge"/><text x="145" y="1526" text-anchor="middle" class="badgeText">6</text>
+ <text x="180" y="1515" class="rule">Definir ON DELETE / ON UPDATE y calendario de excepciones.</text>
+ <text x="125" y="1575" class="small">Estados sugeridos: PENDIENTE · CONFIRMADA · CANCELADA · COMPLETADA</text>
+</g>
+<text x="2140" y="1645" class="small" text-anchor="end">VICIA2 · PROPUESTA DE ESQUEMA</text>
+</svg>

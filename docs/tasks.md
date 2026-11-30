@@ -1,0 +1,22 @@
+# Tareas del MVP: Vicia2
+
+| ID | Tarea | Dependencias | Hecho cuando... |
+|---|---|---|---|
+| T01 | Análisis Design Thinking, flujos y prototipos Figma (`M1`–`M5` y Escritorio) | Ninguna | Mapas de navegación y bocetos de móvil y consola de recepción validados. |
+| T02 | Modelo Relacional y DDL PostgreSQL (`Vicia2_DDL.sql`) | T01 | 9 tablas creadas con FK compuesta `(id_sala, id_servicio)` y `EXCLUDE USING gist`. |
+| T03 | Datos semilla y pruebas de integridad SQL (`Vicia2_DML.sql`) | T02 | Carga idempotente de roles, usuarios, zonas, salas, servicios y reservas; concurrencia `23P01` verificada. |
+| T04 | Contrato API REST OpenAPI 3.0.3 (`Vicia2_API_openapi.yaml`) | T01, T02 | 20 endpoints especificados, validados con `openapi-spec-validator` y probados en mock Prism. |
+| T05 | Setup del Backend REST en Python y conexión a PostgreSQL | T02, T04, T15 | Servidor activo en `/api/v1` conectado a `vicia2` con manejo estándar de errores `{ codigo, mensaje }` y configuración (`PLAZO_CANCELACION_HORAS`, secreto JWT). |
+| T06 | Auth JWT, hashing y completado de cuentas pendientes (`/auth/*`, `/usuarios/*`) | T03, T05, T16 | Registro, login JWT, `pendiente_registro` en recepción y edición de perfil/contraseña operativos. |
+| T07 | Endpoints de Catálogo y Motor de Disponibilidad (`/zonas`, `/servicios/*`) | T05, T06 | Listado por rol, alta/edición de servicios (incluido `asignacion_sala`), toggle `activo` y franjas de 30 min por sala (o agregadas en servicios `AUTOMATICA`) correctas. |
+| T08 | Endpoints de Reservas y Transacciones (`/reservas/*`) | T06, T07 | Creación con snapshot, asignación aleatoria de puesto con reintento, `409` en solapamiento, confirmación de `PENDIENTE` por personal, plazo de cancelación de 2 h para clientes, cancelación atómica y transiciones de estado funcionando. |
+| T09 | App Móvil Android (Kotlin): Auth (`M1`), Perfil y Sobre el Negocio (`M4`–`M5`) | T06 | Login/registro (incluyendo cuentas pendientes), edición de perfil/avatar/contraseña e info del local listos. |
+| T10 | App Móvil Android (Kotlin): Catálogo (`M2`), Reserva en 3 pasos (`M3`) y Confirmación (`M5`) | T07, T08, T09 | Flujo `Servicio → Día/Franja (y sala si el servicio es de sala especial o evento) → Confirmación` funcional con franjas ocupadas bloqueadas y la solicitud mostrada como `PENDIENTE`. |
+| T11 | App Móvil Android (Kotlin): Mis Reservas e Historial (`M4`) | T08, T10 | Listado de próximas citas con su estado e historial; cancelación operativa dentro del plazo (aviso de contactar con recepción fuera de plazo) y liberación inmediata de franja. |
+| T12 | App de Escritorio: Login y Agenda Diaria en Vista Dividida | T06, T08 | Consola *Split-View* con filtros por fecha/sala/estado, confirmación de solicitudes `PENDIENTE`, alta de cliente/reserva telefónica o presencial (con elección de sala o puesto), cambios de estado y cancelación de no presentados. |
+| T13 | App de Escritorio: Administración de Catálogo de Servicios | T07, T12 | Tabla maestra + panel lateral para crear, editar (incluido el modo de asignación de sala) y activar/desactivar servicios sin borrar historial. |
+| T14 | Pruebas integradas E2E (Agenda Única Móvil ↔ Escritorio) | T11, T13 | Bloqueo simultáneo en tiempo real, permisos por rol, asignación de puestos bajo concurrencia, plazo de cancelación y suite automatizada de API/BD pasando sin fallos. |
+| T15 | Ajustar DDL, DML y OpenAPI a las reglas de negocio RN1–RN5 (`spec.md` §3) | T02, T03, T04 | `servicio.asignacion_sala` en el DDL; DML con puestos PC individuales como `sala` y servicios de ambos modos; OpenAPI con `id_sala` condicional según el modo, disponibilidad agregada, filtro `estado` en `GET /reservas` y códigos `SALA_REQUERIDA`, `SALA_NO_SELECCIONABLE` y `PLAZO_CANCELACION_VENCIDO`; contrato revalidado. |
+| T16 | Seed de credenciales y cuentas de personal | T03, T05 | Script que genera hashes válidos para los usuarios de prueba y deja al menos una cuenta `RECEPCION` y otra `ADMIN` con acceso a `/auth/login`. |
+
+> **Estado actual en el repositorio:** Las fases de ideación, diseño UX, base de datos y contrato OpenAPI (`T01`–`T04`) ya cuentan con sus entregables base en la raíz del proyecto (`Entrega_Semana_1_-_Design_Thinking_y_Mockups_Vicia2.pdf`, `Figma.txt`, `Vicia2_DDL.sql`, `Vicia2_DML.sql`, `Vicia2_API_openapi.yaml` y `Vicia2_Documentacion_BBDD_API.pdf`). `T15` y `T16` están pendientes y deben completarse antes de implementar el backend.
