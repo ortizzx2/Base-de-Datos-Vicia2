@@ -11,21 +11,27 @@ import retrofit2.http.Query
 
 interface ViciaApiService {
 
-    // Auth
+    // Auth (públicos, sin token)
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
 
     @POST("auth/registro")
     suspend fun register(@Body request: RegistroRequest): Response<Usuario>
 
-    // Usuarios
+    // Perfil de usuario
     @GET("usuarios/me")
     suspend fun getMyProfile(): Response<Usuario>
 
     @PUT("usuarios/me")
     suspend fun updateMyProfile(@Body request: PerfilRequest): Response<Usuario>
 
-    // Catalogo
+    @PUT("usuarios/me/password")
+    suspend fun updateMyPassword(@Body request: CambiarPasswordRequest): Response<Unit>
+
+    // Catálogo y disponibilidad
+    @GET("zonas")
+    suspend fun getZones(): Response<List<Zona>>
+
     @GET("servicios")
     suspend fun getServices(@Query("zona") zona: Int? = null): Response<List<Servicio>>
 

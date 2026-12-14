@@ -3,8 +3,8 @@ package com.example.prototipo.data.api
 import com.google.gson.annotations.SerializedName
 
 data class ErrorResponse(
-    @SerializedName("codigo") val codigo: String,
-    @SerializedName("mensaje") val mensaje: String
+    @SerializedName("codigo") val codigo: String?,
+    @SerializedName("mensaje") val mensaje: String?
 )
 
 data class LoginRequest(
@@ -37,10 +37,15 @@ data class Usuario(
 )
 
 data class PerfilRequest(
-    @SerializedName("nombre") val nombre: String?,
-    @SerializedName("telefono") val telefono: String?,
-    @SerializedName("email") val email: String?,
+    @SerializedName("nombre") val nombre: String,
+    @SerializedName("telefono") val telefono: String,
+    @SerializedName("email") val email: String,
     @SerializedName("avatar_url") val avatarUrl: String?
+)
+
+data class CambiarPasswordRequest(
+    @SerializedName("password_actual") val passwordActual: String,
+    @SerializedName("password_nueva") val passwordNueva: String
 )
 
 data class Zona(
@@ -62,6 +67,7 @@ data class Servicio(
     @SerializedName("duracion_min") val duracionMin: Int,
     @SerializedName("precio_orientativo") val precioOrientativo: Double,
     @SerializedName("activo") val activo: Boolean,
+    @SerializedName("asignacion_sala") val asignacionSala: String,
     @SerializedName("salas") val salas: List<ServicioSala>
 )
 
@@ -80,10 +86,8 @@ data class DisponibilidadSala(
 
 data class ReservaRequest(
     @SerializedName("id_servicio") val idServicio: Int,
-    @SerializedName("id_sala") val idSala: Int,
     @SerializedName("inicio") val inicio: String,
-    @SerializedName("id_usuario") val idUsuario: Int? = null,
-    @SerializedName("origen") val origen: String? = null
+    @SerializedName("id_sala") val idSala: Int? = null
 )
 
 data class ReservaCliente(
@@ -93,12 +97,22 @@ data class ReservaCliente(
     @SerializedName("pendiente_registro") val pendienteRegistro: Boolean
 )
 
+data class ReservaSala(
+    @SerializedName("id_sala") val idSala: Int,
+    @SerializedName("nombre") val nombre: String
+)
+
+data class ReservaServicio(
+    @SerializedName("id_servicio") val idServicio: Int,
+    @SerializedName("nombre") val nombre: String
+)
+
 data class Reserva(
     @SerializedName("id_reserva") val idReserva: Int,
     @SerializedName("codigo_ref") val codigoRef: String,
     @SerializedName("cliente") val cliente: ReservaCliente,
-    @SerializedName("sala") val sala: ServicioSala,
-    @SerializedName("servicio") val servicio: ServicioSala, // Just id and name
+    @SerializedName("sala") val sala: ReservaSala,
+    @SerializedName("servicio") val servicio: ReservaServicio,
     @SerializedName("estado") val estado: String,
     @SerializedName("origen") val origen: String,
     @SerializedName("inicio") val inicio: String,
@@ -112,5 +126,5 @@ data class Reserva(
 )
 
 data class CancelarReservaRequest(
-    @SerializedName("motivo") val motivo: String
+    @SerializedName("motivo") val motivo: String? = null
 )

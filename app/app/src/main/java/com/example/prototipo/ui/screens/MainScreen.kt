@@ -2,8 +2,8 @@ package com.example.prototipo.ui.screens
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.material3.*
@@ -31,6 +31,21 @@ fun MainScreen(
     onLogout: () -> Unit
 ) {
     val navController = rememberNavController()
+    val pendingTab by viewModel.pendingMainTab.collectAsState()
+
+    LaunchedEffect(pendingTab) {
+        val targetRoute = pendingTab
+        if (!targetRoute.isNullOrBlank()) {
+            navController.navigate(targetRoute) {
+                popUpTo(navController.graph.startDestinationId) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+            viewModel.consumePendingMainTab()
+        }
+    }
 
     Scaffold(
         bottomBar = {
