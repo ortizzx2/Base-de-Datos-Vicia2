@@ -17,7 +17,8 @@ INSERT INTO usuario
 VALUES
     (1, 1, 'Alicia Demo', 'alicia@example.invalid', '+999000000001', NULL, NULL, true, TIMESTAMPTZ '2026-11-01 10:00:00+01'),
     (2, 1, 'Bruno Demo', NULL, '+999000000002', NULL, NULL, true, TIMESTAMPTZ '2026-11-15 12:00:00+01'),
-    (3, 2, 'Recepcion Demo', 'recepcion@example.invalid', '+999000000003', NULL, NULL, true, TIMESTAMPTZ '2026-10-01 09:00:00+02')
+    (3, 2, 'Recepcion Demo', 'recepcion@example.invalid', '+999000000003', NULL, NULL, true, TIMESTAMPTZ '2026-10-01 09:00:00+02'),
+    (4, 3, 'Admin Demo', 'admin@example.invalid', '+999000000004', NULL, NULL, true, TIMESTAMPTZ '2026-10-01 09:00:00+02')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO zona (id_zona, nombre) VALUES
@@ -28,26 +29,25 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO sala (id_sala, nombre, hora_apertura, hora_cierre) VALUES
     (1, 'Sala PC 1', TIME '10:00', TIME '02:00'),
-    (2, 'Sala Consolas 1', TIME '10:00', TIME '02:00'),
-    (3, 'Sala VIP', TIME '12:00', TIME '01:00')
+    (2, 'Sala PC 2', TIME '10:00', TIME '02:00'),
+    (3, 'Sala PC 3', TIME '10:00', TIME '02:00'),
+    (4, 'Sala Consolas 1', TIME '10:00', TIME '02:00'),
+    (5, 'Sala VIP', TIME '12:00', TIME '01:00')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO servicio
-    (id_servicio, id_zona, nombre, descripcion, duracion_min, precio_orientativo, activo)
+    (id_servicio, id_zona, nombre, descripcion, duracion_min, precio_orientativo, activo, asignacion_sala)
 VALUES
-    (1, 1, 'PC Gaming 60 min', 'Sesion individual en puesto gaming.', 60, 8.50, true),
-    (2, 2, 'Consola 60 min', 'Sesion de consola para hasta cuatro personas.', 60, 12.00, true),
-    (3, 3, 'Simulador Racing 60 min', 'Sesion en simulador de conduccion.', 60, 15.00, true),
-    (4, 1, 'PC Gaming 30 min', 'Sesion corta en puesto gaming.', 30, 5.00, false)
+    (1, 1, 'PC Gaming 60 min', 'Sesion individual en puesto gaming.', 60, 8.50, true, 'AUTOMATICA'),
+    (2, 2, 'Consola 60 min', 'Sesion de consola para hasta cuatro personas.', 60, 12.00, true, 'CLIENTE'),
+    (3, 3, 'Simulador Racing 60 min', 'Sesion en simulador de conduccion.', 60, 15.00, true, 'CLIENTE'),
+    (4, 1, 'PC Gaming 30 min', 'Sesion corta en puesto gaming.', 30, 5.00, false, 'AUTOMATICA')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO servicio_sala (id_sala, id_servicio) VALUES
-    (1, 1),
-    (1, 4),
-    (2, 2),
-    (3, 1),
-    (3, 2),
-    (3, 3)
+    (1, 1), (2, 1), (3, 1),
+    (1, 4), (2, 4), (3, 4),
+    (4, 2), (5, 3)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO estado_reserva (id_estado, nombre) VALUES
@@ -80,10 +80,10 @@ INSERT INTO reserva (
      TIMESTAMPTZ '2026-11-20 17:30:00+01', TIMESTAMPTZ '2026-11-20 18:30:00+01',
      60, 8.50, TIMESTAMPTZ '2026-11-19 11:00:00+01',
      TIMESTAMPTZ '2026-11-19 11:20:00+01', 3, 'Cambio de planes'),
-    (4, 'VC2A004', 2, 2, 2, 2, 2,
+    (4, 'VC2A004', 2, 4, 2, 2, 2,
      TIMESTAMPTZ '2026-11-20 17:00:00+01', TIMESTAMPTZ '2026-11-20 18:00:00+01',
      60, 11.00, TIMESTAMPTZ '2026-11-19 11:10:00+01', NULL, NULL, NULL),
-    (5, 'VC2A005', 1, 3, 3, 4, 2,
+    (5, 'VC2A005', 1, 5, 3, 4, 2,
      TIMESTAMPTZ '2026-11-18 19:00:00+01', TIMESTAMPTZ '2026-11-18 20:00:00+01',
      60, 15.00, TIMESTAMPTZ '2026-11-17 16:00:00+01', NULL, NULL, NULL)
 ON CONFLICT DO NOTHING;

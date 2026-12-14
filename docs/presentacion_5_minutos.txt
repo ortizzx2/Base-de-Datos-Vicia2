@@ -1,0 +1,85 @@
+VICIA2 — GUION RESUMIDO PARA PRESENTACIÓN DE 5 MINUTOS
+
+Objetivo de la presentación
+Explicar qué resuelve Vicia2, cómo se conectan la app móvil y la app de escritorio mediante el backend, qué tecnologías se usan y demostrar que ambas comparten la misma agenda.
+
+Duración sugerida: 5 minutos, incluida la demostración
+
+
+1. QUÉ ES VICIA2 (0:00–0:40)
+
+Vicia2 es un sistema de reservas y gestión para un salón gaming con experiencias como PC gaming, realidad virtual, simuladores y actividades de grupo.
+
+Resuelve una necesidad concreta: que los clientes puedan solicitar reservas desde el móvil y que recepción gestione esas mismas reservas desde el ordenador, sin mantener agendas separadas ni asignar dos veces el mismo recurso.
+
+Idea clave para decir:
+“Vicia2 conecta la experiencia de reserva del cliente con la operación diaria de recepción en una agenda única.”
+
+
+2. LAS DOS APLICACIONES Y EL FLUJO (0:40–1:25)
+
+App móvil — para clientes:
+- Consultar experiencias disponibles.
+- Elegir servicio, día y franja; elegir sala cuando el servicio lo requiera.
+- Solicitar una reserva, consultar su estado y gestionar sus reservas.
+
+App de escritorio — para recepción y administración:
+- Consultar y buscar en la agenda diaria.
+- Dar de alta clientes y registrar reservas presenciales o telefónicas.
+- Confirmar solicitudes móviles, gestionar cancelaciones y administrar servicios.
+
+Flujo principal:
+1. El cliente solicita una franja desde el móvil.
+2. La reserva queda PENDIENTE y ocupa ese recurso mientras recepción la revisa.
+3. Recepción la confirma desde el escritorio.
+4. El cambio queda reflejado para ambas aplicaciones porque consultan la misma agenda.
+
+
+3. CÓMO SE CONECTA EL SISTEMA (1:25–2:10)
+
+Diagrama recomendado para una diapositiva:
+
+App móvil Android ─┐
+                   ├── API REST (JSON) ── Backend FastAPI ── PostgreSQL
+App escritorio ───┘
+
+Las dos aplicaciones se comunican con el backend mediante una API REST documentada con OpenAPI. El backend autentica a cada usuario, aplica las reglas de reservas y lee o modifica los datos en PostgreSQL. Las aplicaciones no se conectan directamente a la base de datos.
+
+PostgreSQL es la fuente única de la agenda. Una restricción de base de datos impide que dos reservas activas se solapen en el mismo recurso, incluso si llegan casi al mismo tiempo desde aplicaciones diferentes.
+
+
+4. TECNOLOGÍAS Y REGLAS IMPORTANTES (2:10–2:45)
+
+- App móvil: Android nativo en Kotlin.
+- App de escritorio: Python con PySide6.
+- Backend y API: Python con FastAPI.
+- Base de datos: PostgreSQL.
+- Contrato de comunicación: API REST con JSON, descrita en OpenAPI; autenticación con JWT.
+
+Reglas que conviene destacar:
+- Las solicitudes móviles nacen PENDIENTES; recepción las confirma.
+- Los servicios pueden permitir que el cliente elija sala o asignar automáticamente un puesto libre.
+- La base de datos conserva el historial y bloquea los solapamientos.
+
+
+5. DEMOSTRACIÓN Y CIERRE (2:45–5:00)
+
+Demostración sugerida (hasta 1 minuto y 45 segundos):
+1. En el móvil, abrir el catálogo y solicitar una franja disponible.
+2. En escritorio, localizar la solicitud PENDIENTE y confirmarla.
+3. Mostrar que el estado actualizado aparece en la agenda compartida.
+4. Si queda tiempo, crear una reserva desde recepción y comprobar que esa franja ya no aparece libre para una nueva reserva móvil.
+
+Frase de cierre:
+“Vicia2 une reserva y recepción alrededor de una agenda común: el cliente puede solicitar desde el móvil y el personal gestionar desde escritorio, mientras el backend y PostgreSQL mantienen las reglas y la disponibilidad.”
+
+
+RECOMENDACIONES PARA LAS DIAPOSITIVAS Y LA DEMO
+
+- Dedicar una diapositiva sencilla a la arquitectura y mostrar claramente que las dos apps llegan a una sola API y una sola base de datos.
+- Usar capturas de design_mobile.png y design_desktop.png para presentar las pantallas; durante la demo, enseñar solo el flujo móvil → confirmación en escritorio.
+- No intentar recorrer todas las funciones en cinco minutos. La reserva compartida demuestra mejor el valor del sistema.
+- Preparar usuarios de prueba, datos y backend antes de presentar; dejar abierta cada app en la pantalla inicial de la demo.
+- Tener capturas o una grabación breve como respaldo por si falla la red o el entorno en vivo.
+- Evitar llenar las diapositivas con tablas del modelo relacional o detalles de endpoints. Basta con explicar que PostgreSQL evita dobles reservas y que FastAPI aplica las reglas.
+- Como mejora futura, mencionar en una sola frase la verificación telefónica por SMS antes de publicar el registro de cuentas pendientes. No hace falta incluirla en la demo del MVP.

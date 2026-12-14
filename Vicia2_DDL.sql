@@ -52,11 +52,13 @@ CREATE TABLE servicio (
     duracion_min        smallint NOT NULL,
     precio_orientativo  numeric(8,2) NOT NULL DEFAULT 0,
     activo              boolean NOT NULL DEFAULT true,
+    asignacion_sala     varchar(12) NOT NULL DEFAULT 'CLIENTE',
     CONSTRAINT fk_servicio_zona
         FOREIGN KEY (id_zona) REFERENCES zona (id_zona) ON DELETE RESTRICT,
     CONSTRAINT uq_servicio_nombre_zona UNIQUE (id_zona, nombre),
     CONSTRAINT ck_servicio_duracion CHECK (duracion_min > 0),
-    CONSTRAINT ck_servicio_precio CHECK (precio_orientativo >= 0)
+    CONSTRAINT ck_servicio_precio CHECK (precio_orientativo >= 0),
+    CONSTRAINT ck_servicio_asignacion CHECK (asignacion_sala IN ('CLIENTE', 'AUTOMATICA'))
 );
 
 -- Pares permitidos. La reserva referencia este par para evitar combinar
@@ -64,6 +66,7 @@ CREATE TABLE servicio (
 CREATE TABLE servicio_sala (
     id_sala      integer NOT NULL,
     id_servicio  integer NOT NULL,
+    activo       boolean NOT NULL DEFAULT true,
     CONSTRAINT pk_servicio_sala PRIMARY KEY (id_sala, id_servicio),
     CONSTRAINT fk_servicio_sala_sala
         FOREIGN KEY (id_sala) REFERENCES sala (id_sala) ON DELETE RESTRICT,
@@ -121,7 +124,7 @@ CREATE TABLE reserva (
         EXCLUDE USING gist (
             id_sala WITH =,
             tstzrange(inicio, fin, '[)') WITH &&
-        )
+    )
         WHERE (cancelada_en IS NULL)
 );
 
@@ -129,6 +132,27 @@ CREATE INDEX ix_reserva_usuario_inicio ON reserva (id_usuario, inicio DESC);
 CREATE INDEX ix_reserva_estado_inicio ON reserva (id_estado, inicio);
 CREATE INDEX ix_reserva_origen ON reserva (id_origen);
 
--- Nota: estado_reserva.nombre y reserva.cancelada_en deben mantenerse coherentes
--- por la aplicacion (o por un trigger): una cancelacion debe usar CANCELADA y
--- guardar cancelada_en. La exclusion usa cancelada_en para liberar la franja.
+-- Garantiza coherencia de cancelacion incluso ante escrituras SQL externas.
+CREATE FUNCTION validar_coherencia_cancelacion() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    estado_cancelada integer;
+BEGIN
+    SELECT id_estado INTO estado_cancelada
+    FROM estado_reserva WHERE nombre = 'CANCELADA';
+    IF estado_cancelada IS NULL THEN
+        RAISE EXCEPTION 'Falta el estado CANCELADA en estado_reserva';
+    END IF;
+    IF (NEW.cancelada_en IS NOT NULL) <> (NEW.id_estado = estado_cancelada) THEN
+        RAISE EXCEPTION 'estado CANCELADA y cancelada_en deben actualizarse juntos'
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_reserva_estado_cancelacion';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tr_reserva_coherencia_cancelacion
+    BEFORE INSERT OR UPDATE OF id_estado, cancelada_en ON reserva
+    FOR EACH ROW EXECUTE FUNCTION validar_coherencia_cancelacion();
+
+-- cancelada_en es el indicador canonico usado por la exclusion para liberar la franja.

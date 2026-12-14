@@ -214,7 +214,7 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ServicioRequest' }
-            example: { id_zona: 1, nombre: 'Bootcamp LAN 5v5', descripcion: '10 PCs RTX + perifericos', duracion_min: 120, precio_orientativo: 65.00, salas: [1] }
+            example: { id_zona: 1, nombre: 'Bootcamp LAN 5v5', descripcion: '10 PCs RTX + perifericos', duracion_min: 120, precio_orientativo: 65.00, asignacion_sala: CLIENTE, salas: [1] }
       responses:
         '201':
           description: Servicio creado
@@ -301,7 +301,9 @@ paths:
       tags: [Catalogo]
       summary: Franjas libres de un servicio en un dia
       description: >
-        Paso 2 del flujo movil. Devuelve, por cada sala donde se ofrece el servicio,
+        Paso 2 del flujo movil. En modo CLIENTE devuelve franjas por sala; en modo AUTOMATICA
+        devuelve franjas agregadas (libres si algun puesto compatible esta libre) sin revelar
+        que puesto esta disponible. Solo recepcion/admin pueden pedir desglose de puestos.
         las horas de inicio posibles (cada 30 min en hora local Europe/Madrid dentro de la
         jornada operativa de la sala, incluyendo tramos de madrugada cuando hora_cierre < hora_apertura,
         siempre que inicio + duracion_min <= cierre) y si estan libres. Una franja esta ocupada
@@ -371,6 +373,7 @@ paths:
         - { name: q, in: query, schema: { type: string }, description: 'Texto en nombre o telefono del cliente, o codigo_ref de la reserva' }
         - { name: id_sala, in: query, schema: { type: integer } }
         - { name: incluir_canceladas, in: query, schema: { type: boolean, default: false } }
+        - { name: estado, in: query, schema: { type: string, enum: [PENDIENTE, CONFIRMADA, CANCELADA, COMPLETADA] }, description: Filtra por estado }
       responses:
         '200':
           description: Reservas encontradas
@@ -443,10 +446,15 @@ paths:
         '401': { $ref: '#/components/responses/NoAutorizado' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
         '409':
-          description: La reserva ya estaba cancelada o completada
+          description: Reserva ya cancelada/completada o plazo de cancelacion del cliente vencido
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                terminal:
+                  value: { codigo: TRANSICION_NO_PERMITIDA, mensaje: La reserva ya no se puede cancelar }
+                plazo:
+                  value: { codigo: PLAZO_CANCELACION_VENCIDO, mensaje: Contacta con recepcion }
 
   /reservas/{id}/estado:
     patch:
@@ -588,13 +596,14 @@ components:
 
     ServicioRequest:
       type: object
-      required: [id_zona, nombre, duracion_min, precio_orientativo, salas]
+      required: [id_zona, nombre, duracion_min, precio_orientativo, asignacion_sala, salas]
       properties:
         id_zona: { type: integer }
         nombre: { type: string, maxLength: 80 }
         descripcion: { type: string, maxLength: 255 }
         duracion_min: { type: integer, minimum: 1 }
         precio_orientativo: { type: number, minimum: 0 }
+        asignacion_sala: { type: string, enum: [CLIENTE, AUTOMATICA] }
         salas:
           type: array
           description: ids de las salas donde se ofrece (tabla servicio_sala)
@@ -612,6 +621,7 @@ components:
         duracion_min: { type: integer }
         precio_orientativo: { type: number }
         activo: { type: boolean }
+        asignacion_sala: { type: string, enum: [CLIENTE, AUTOMATICA] }
         salas:
           type: array
           items:
@@ -637,14 +647,16 @@ components:
                 type: string
                 nullable: true
                 enum: [APP_MOVIL, RECEPCION, TELEFONO]
-                description: Origen de la reserva que la ocupa (null si esta libre)
+                description: Solo se incluye para RECEPCION/ADMIN; nunca se expone a CLIENTE.
 
     ReservaRequest:
       type: object
-      required: [id_servicio, id_sala, inicio]
+      required: [id_servicio, inicio]
       properties:
         id_servicio: { type: integer }
-        id_sala: { type: integer }
+        id_sala:
+          type: integer
+          description: Obligatoria en modo CLIENTE; opcional en AUTOMATICA para clientes (asignacion automatica). Personal puede fijarla en ambos modos.
         inicio: { type: string, format: date-time }
         id_usuario:
           type: integer
