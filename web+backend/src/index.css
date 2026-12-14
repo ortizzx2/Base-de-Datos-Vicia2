@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+    background-color: #f9f9f9;
+    color: #18181b;
+  }
+
+  /* Scrollbar sutil */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
+  }
+}
+
+@layer components {
+  .vicia-card {
+    @apply bg-white rounded-card border border-zinc-200/80 shadow-card;
+  }
+
+  .vicia-input {
+    @apply w-full rounded-control border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-vicia-primary focus:outline-none focus:ring-2 focus:ring-vicia-primary/20 disabled:cursor-not-allowed disabled:bg-zinc-100;
+  }
+
+  .vicia-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-vicia-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-vicia-primary-hover focus:outline-none focus:ring-2 focus:ring-vicia-primary/30 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .vicia-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-control border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-vicia-primary/20 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .vicia-btn-soft {
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-vicia-soft px-4 py-2.5 text-sm font-semibold text-vicia-primary transition hover:bg-[#e5d4ff] focus:outline-none focus:ring-2 focus:ring-vicia-primary/20 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .vicia-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500/30 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}
