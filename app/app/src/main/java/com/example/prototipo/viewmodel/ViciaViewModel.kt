@@ -1,6 +1,7 @@
 package com.example.prototipo.viewmodel
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.prototipo.data.api.ApiError
@@ -201,8 +202,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     _authError.value = error.mensaje
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "login IOException: ${e.javaClass.name}: ${e.message}", e)
                 _authError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "login Exception: ${e.javaClass.name}: ${e.message}", e)
                 _authError.value = e.localizedMessage ?: "Error inesperado al iniciar sesión."
             } finally {
                 _authLoading.value = false
@@ -272,8 +275,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     _authError.value = error.mensaje
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "register IOException: ${e.javaClass.name}: ${e.message}", e)
                 _authError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "register Exception: ${e.javaClass.name}: ${e.message}", e)
                 _authError.value = e.localizedMessage ?: "Error inesperado al registrarse."
             } finally {
                 _authLoading.value = false
@@ -306,8 +311,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "loadMyProfile IOException: ${e.javaClass.name}: ${e.message}", e)
                 _profileError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "loadMyProfile Exception: ${e.javaClass.name}: ${e.message}", e)
                 _profileError.value = e.localizedMessage ?: "Error al cargar el perfil."
             } finally {
                 _profileLoading.value = false
@@ -363,8 +370,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "updateProfile IOException: ${e.javaClass.name}: ${e.message}", e)
                 _profileError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "updateProfile Exception: ${e.javaClass.name}: ${e.message}", e)
                 _profileError.value = e.localizedMessage ?: "Error al actualizar el perfil."
             } finally {
                 _profileLoading.value = false
@@ -408,8 +417,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "changePassword IOException: ${e.javaClass.name}: ${e.message}", e)
                 _passwordError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "changePassword Exception: ${e.javaClass.name}: ${e.message}", e)
                 _passwordError.value = e.localizedMessage ?: "Error al cambiar la contraseña."
             } finally {
                 _passwordLoading.value = false
@@ -444,8 +455,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "loadCatalog IOException: ${e.javaClass.name}: ${e.message}", e)
                 _catalogError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "loadCatalog Exception: ${e.javaClass.name}: ${e.message}", e)
                 _catalogError.value = e.localizedMessage ?: "Error al cargar el catálogo."
             } finally {
                 _catalogLoading.value = false
@@ -501,9 +514,11 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "loadAvailability IOException: ${e.javaClass.name}: ${e.message}", e)
                 _availabilityError.value = NETWORK_ERROR_MESSAGE
                 _availability.value = emptyList()
             } catch (e: Exception) {
+                Log.e(TAG, "loadAvailability Exception: ${e.javaClass.name}: ${e.message}", e)
                 _availabilityError.value = e.localizedMessage ?: "Error al consultar disponibilidad."
                 _availability.value = emptyList()
             } finally {
@@ -561,8 +576,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "createReservation IOException: ${e.javaClass.name}: ${e.message}", e)
                 _bookingError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "createReservation Exception: ${e.javaClass.name}: ${e.message}", e)
                 _bookingError.value = e.localizedMessage ?: "Error al crear la reserva."
             } finally {
                 _bookingLoading.value = false
@@ -599,10 +616,12 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "loadReservationDetails IOException: ${e.javaClass.name}: ${e.message}", e)
                 if (cached == null) {
                     _confirmationError.value = NETWORK_ERROR_MESSAGE
                 }
             } catch (e: Exception) {
+                Log.e(TAG, "loadReservationDetails Exception: ${e.javaClass.name}: ${e.message}", e)
                 if (cached == null) {
                     _confirmationError.value = e.localizedMessage ?: "Error al cargar la reserva."
                 }
@@ -630,8 +649,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "loadReservations IOException: ${e.javaClass.name}: ${e.message}", e)
                 _reservationsError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "loadReservations Exception: ${e.javaClass.name}: ${e.message}", e)
                 _reservationsError.value = e.localizedMessage ?: "Error al cargar tus reservas."
             } finally {
                 _reservationsLoading.value = false
@@ -667,8 +688,10 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } catch (e: IOException) {
+                Log.e(TAG, "cancelReservation IOException: ${e.javaClass.name}: ${e.message}", e)
                 _cancelError.value = NETWORK_ERROR_MESSAGE
             } catch (e: Exception) {
+                Log.e(TAG, "cancelReservation Exception: ${e.javaClass.name}: ${e.message}", e)
                 _cancelError.value = e.localizedMessage ?: "Error al cancelar la reserva."
             } finally {
                 _cancellingReservationId.value = null
@@ -709,6 +732,7 @@ class ViciaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
+        private const val TAG = "ViciaNetwork"
         private const val NETWORK_ERROR_MESSAGE =
             "No se pudo conectar con el servidor. Comprueba tu conexión y que la API esté activa."
     }
