@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { CheckCircle2, AlertTriangle, XCircle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -36,13 +36,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [removeToast],
   );
 
-  const value: ToastContextValue = {
-    showToast,
-    success: (m, t) => showToast(m, 'success', t),
-    error: (m, t) => showToast(m, 'error', t),
-    warning: (m, t) => showToast(m, 'warning', t),
-    info: (m, t) => showToast(m, 'info', t),
-  };
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      showToast,
+      success: (m, t) => showToast(m, 'success', t),
+      error: (m, t) => showToast(m, 'error', t),
+      warning: (m, t) => showToast(m, 'warning', t),
+      info: (m, t) => showToast(m, 'info', t),
+    }),
+    [showToast],
+  );
 
   return (
     <ToastContext.Provider value={value}>

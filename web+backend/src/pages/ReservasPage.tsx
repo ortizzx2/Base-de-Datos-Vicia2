@@ -164,20 +164,25 @@ export function ReservasPage() {
     void loadReservas();
   }, [loadReservas]);
 
-  // Cargar disponibilidad para la parrilla horaria
+  // Cargar disponibilidad para la parrilla horaria (deduplicando servicios que cubren las mismas salas)
   const loadDisponibilidadParrilla = useCallback(async () => {
     if (vista !== 'parrilla' || servicios.length === 0) return;
 
     setLoadingParrilla(true);
     try {
-      const serviciosRelevantes = servicios.filter((s) => {
-        if (!s.activo) return false;
-        if (filtroZona && String(s.id_zona) !== filtroZona) return false;
-        return true;
-      });
+      const coveredSalas = new Set<number>();
+      const serviciosMinimos: Servicio[] = [];
+      for (const s of servicios) {
+        if (!s.activo) continue;
+        const aportaNuevaSala = s.salas.some((sl) => !coveredSalas.has(sl.id_sala));
+        if (aportaNuevaSala) {
+          serviciosMinimos.push(s);
+          s.salas.forEach((sl) => coveredSalas.add(sl.id_sala));
+        }
+      }
 
       const resultados = await Promise.all(
-        serviciosRelevantes.map((s) =>
+        serviciosMinimos.map((s) =>
           serviciosService
             .getDisponibilidad(s.id_servicio, fechaActivaParrilla)
             .catch(() => [] as DisponibilidadSala[]),
@@ -186,7 +191,6 @@ export function ReservasPage() {
 
       const porSala = new Map<number, DisponibilidadSala>();
       resultados.flat().forEach((disp) => {
-        if (filtroSala && String(disp.id_sala) !== filtroSala) return;
         const existing = porSala.get(disp.id_sala);
         if (!existing) {
           porSala.set(disp.id_sala, {
@@ -211,16 +215,25 @@ export function ReservasPage() {
     } finally {
       setLoadingParrilla(false);
     }
-  }, [vista, servicios, filtroZona, filtroSala, fechaActivaParrilla]);
+  }, [vista, servicios, fechaActivaParrilla]);
 
   useEffect(() => {
     void loadDisponibilidadParrilla();
   }, [loadDisponibilidadParrilla]);
 
+  // Filtrado en memoria de la parrilla por zona/sala (sin volver a consultar la API)
+  const disponibilidadFiltrada = useMemo(() => {
+    return disponibilidadParrilla.filter((disp) => {
+      if (filtroSala && String(disp.id_sala) !== filtroSala) return false;
+      if (filtroZona && String(salaZonaMap.get(disp.id_sala) ?? '') !== filtroZona) return false;
+      return true;
+    });
+  }, [disponibilidadParrilla, filtroSala, filtroZona, salaZonaMap]);
+
   // Columnas dinámicas de hora derivadas de las franjas reales del backend (soporta tramos de 30m y cierre de madrugada)
   const columnasInicio = useMemo(() => {
     const map = new Map<string, string>(); // inicioIso -> HH:mm
-    disponibilidadParrilla.forEach((disp) => {
+    disponibilidadFiltrada.forEach((disp) => {
       disp.franjas.forEach((f) => {
         if (!map.has(f.inicio)) {
           map.set(f.inicio, formatTime(f.inicio));
@@ -230,7 +243,7 @@ export function ReservasPage() {
     return Array.from(map.entries())
       .sort(([a], [b]) => new Date(a).getTime() - new Date(b).getTime())
       .map(([iso, label]) => ({ iso, label }));
-  }, [disponibilidadParrilla]);
+  }, [disponibilidadFiltrada]);
 
   const reservasFiltradas = useMemo(() => {
     return reservas.filter((r) => {
@@ -508,7 +521,7 @@ export function ReservasPage() {
 
           {loadingParrilla ? (
             <LoadingSpinner label="Cargando disponibilidad de salas..." />
-          ) : disponibilidadParrilla.length === 0 || columnasInicio.length === 0 ? (
+          ) : disponibilidadFiltrada.length === 0 || columnasInicio.length === 0 ? (
             <div className="p-6">
               <EmptyState
                 icon={<Filter className="h-6 w-6" />}
@@ -535,7 +548,7 @@ export function ReservasPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
-                  {disponibilidadParrilla.map((disp) => (
+                  {disponibilidadFiltrada.map((disp) => (
                     <tr key={disp.id_sala} className="hover:bg-zinc-50/40">
                       <td className="sticky left-0 z-10 bg-white px-5 py-3.5 shadow-[1px_0_0_#f4f4f5]">
                         <p className="font-bold text-zinc-900">{disp.sala}</p>
