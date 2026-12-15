@@ -3,30 +3,53 @@ import { ENDPOINTS } from '../api/endpoints';
 import type { DisponibilidadSala, Servicio, ServicioPayload, Zona } from '../types';
 import { buildMockDisponibilidad, delay, mockStore } from './mockData';
 
+const CACHE_TTL_MS = 30_000;
+let serviciosCache: { key: string; ts: number; data: Servicio[] } | null = null;
+let zonasCache: { ts: number; data: Zona[] } | null = null;
+
+function invalidateCatalogCache() {
+  serviciosCache = null;
+  zonasCache = null;
+}
+
 export const serviciosService = {
   /**
    * Para personal (RECEPCION/ADMIN) incluye también los servicios inactivos si `incluirInactivos = true`.
-   * En FastAPI, `GET /servicios` filtra `activo=True` por defecto, así que consultamos activos e inactivos en paralelo.
+   * Incluye caché ligera en memoria (30s) que se invalida al crear/editar/activar servicios.
    */
-  async list(options?: { zona?: number; incluirInactivos?: boolean }): Promise<Servicio[]> {
+  async list(options?: { zona?: number; incluirInactivos?: boolean; force?: boolean }): Promise<Servicio[]> {
     const incluirInactivos = options?.incluirInactivos ?? true;
+    const cacheKey = `${options?.zona ?? 'all'}:${incluirInactivos}`;
+
+    if (
+      !options?.force &&
+      serviciosCache &&
+      serviciosCache.key === cacheKey &&
+      Date.now() - serviciosCache.ts < CACHE_TTL_MS
+    ) {
+      return serviciosCache.data;
+    }
 
     if (USE_MOCK_API) {
-      await delay(180);
-      return mockStore.servicios
+      await delay(120);
+      const data = mockStore.servicios
         .filter((s) => {
           if (options?.zona && s.id_zona !== options.zona) return false;
           if (!incluirInactivos && !s.activo) return false;
           return true;
         })
         .map((s) => ({ ...s, salas: [...s.salas] }));
+      serviciosCache = { key: cacheKey, ts: Date.now(), data };
+      return data;
     }
 
     if (!incluirInactivos) {
       const { data } = await apiClient.get<Servicio[]>(ENDPOINTS.servicios.list, {
         params: { activo: true, ...(options?.zona ? { zona: options.zona } : {}) },
       });
-      return Array.isArray(data) ? data : [];
+      const result = Array.isArray(data) ? data : [];
+      serviciosCache = { key: cacheKey, ts: Date.now(), data: result };
+      return result;
     }
 
     const [activosRes, inactivosRes] = await Promise.all([
@@ -44,9 +67,11 @@ export const serviciosService = {
     [...(activosRes.data ?? []), ...(inactivosRes.data ?? [])].forEach((s) => {
       merged.set(s.id_servicio, s);
     });
-    return Array.from(merged.values()).sort(
+    const result = Array.from(merged.values()).sort(
       (a, b) => a.zona.localeCompare(b.zona) || a.nombre.localeCompare(b.nombre),
     );
+    serviciosCache = { key: cacheKey, ts: Date.now(), data: result };
+    return result;
   },
 
   async getById(id: number): Promise<Servicio> {
@@ -82,14 +107,22 @@ export const serviciosService = {
   },
 
   async listZonas(serviciosFallback?: Servicio[]): Promise<Zona[]> {
+    if (zonasCache && Date.now() - zonasCache.ts < CACHE_TTL_MS) {
+      return zonasCache.data;
+    }
+
     if (USE_MOCK_API) {
-      await delay(100);
-      return [...mockStore.zonas];
+      await delay(80);
+      zonasCache = { ts: Date.now(), data: [...mockStore.zonas] };
+      return zonasCache.data;
     }
 
     try {
       const { data } = await apiClient.get<Zona[]>(ENDPOINTS.zonas.list);
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data) && data.length > 0) {
+        zonasCache = { ts: Date.now(), data };
+        return data;
+      }
     } catch {
       // Fallback derivando de servicios
     }
@@ -101,7 +134,9 @@ export const serviciosService = {
         map.set(s.id_zona, { id_zona: s.id_zona, nombre: s.zona });
       }
     });
-    return Array.from(map.values());
+    const derived = Array.from(map.values());
+    zonasCache = { ts: Date.now(), data: derived };
+    return derived;
   },
 
   async create(payload: ServicioPayload): Promise<Servicio> {
@@ -132,6 +167,7 @@ export const serviciosService = {
     }
 
     const { data } = await apiClient.post<Servicio>(ENDPOINTS.servicios.create, payload);
+    invalidateCatalogCache();
     return data;
   },
 
@@ -165,6 +201,7 @@ export const serviciosService = {
     }
 
     const { data } = await apiClient.put<Servicio>(ENDPOINTS.servicios.update(id), payload);
+    invalidateCatalogCache();
     return data;
   },
 
@@ -180,6 +217,7 @@ export const serviciosService = {
     const { data } = await apiClient.patch<Servicio>(ENDPOINTS.servicios.toggleActivo(id), {
       activo,
     });
+    invalidateCatalogCache();
     return data;
   },
 };

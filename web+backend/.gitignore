@@ -18,11 +18,3 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 .DS_Store
-
-# Python backend
-.venv/
-__pycache__/
-*.pyc
-*.egg-info/
-.pytest_cache/
-
